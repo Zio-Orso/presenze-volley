@@ -1,4 +1,4 @@
-PRESENZE VOLLEY - versione PWA installabile (v4)
+PRESENZE VOLLEY - versione PWA installabile (v5)
 
 1. Carica TUTTI i file di questa cartella nel repository GitHub
    (o su un altro hosting HTTPS statico) e attiva GitHub Pages.
@@ -24,5 +24,5 @@ Se la cartella e' condivisa, lascia spento "Mostra malattia e infortunio".
 Carica anche la cartella "lib" con i suoi due file: servono per i PDF.
 
 AGGIORNAMENTI: quando carichi una nuova versione dei file, in sw.js
-cambia "presenze-volley-v4" in v5, v6... altrimenti i telefoni
+cambia "presenze-volley-v5" in v6, v7... altrimenti i telefoni
 continuano a usare la versione vecchia.

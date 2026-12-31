@@ -138,7 +138,8 @@ const MESI=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','d
 const MESIL=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
 const GG=['dom','lun','mar','mer','gio','ven','sab'];
 const fd=s=>{if(!s)return'';const d=pd(s);return GG[d.getDay()]+' '+d.getDate()+' '+MESI[d.getMonth()]+' '+d.getFullYear()};
-const ROLES=['Palleggiatore','Opposto','Schiacciatore','Centrale','Libero','Universale'];
+const ROLES=['Palleggio','Opposto','Banda','Centrale','Libero','Universale'];
+const RM={Palleggiatore:'Palleggio',Palleggiatrice:'Palleggio',Schiacciatore:'Banda',Schiacciatrice:'Banda'};const roleOf=a=>RM[a.role]||a.role||'';
 const ST={P:'Presente',A:'Assente',G:'Giustificata',M:'Malattia',I:'Infortunio',T:'Trasporto',R:'Ritardo',U:'Uscita anticipata'};
 const COLLS=['teams','athletes','trainings','matches','config'];
 const S={teams:{},athletes:{},trainings:{},matches:{},config:{}};
@@ -178,7 +179,7 @@ const isMain=()=>pref('main')!=='0';
 function backupDue(){const bd=+cfg().backupDays||0,lb=pref('lastBackup');return isMain()&&bd>0&&all('trainings').some(x=>Object.keys(x.rec||{}).length)&&(!lb||(Date.now()-+lb)/864e5>=bd)}
 const teams=()=>all('teams').sort((a,b)=>a.name.localeCompare(b.name));
 function curTeam(){const ts=teams();return ts.find(t=>t.id===pref('team'))||ts[0]}
-const nm=a=>a?(a.last+' '+a.first).trim():'?';
+const nm=a=>a?((a.first||'')+' '+(a.last||'')).trim():'?';
 const inRoster=(a,tid,d)=>(a.mem||[]).some(m=>m.t===tid&&(!m.from||m.from<=d)&&(!m.to||d<=m.to));
 const byNum=(a,b)=>(+a.num||999)-(+b.num||999)||nm(a).localeCompare(nm(b));
 const roster=(tid,d)=>all('athletes').filter(a=>inRoster(a,tid,d)).sort(byNum);
@@ -244,7 +245,7 @@ function sTrain(s){
  if(!s.cancel){
   h+=`<div class="stats"><span class="tag g">Presenti ${recs.filter(x=>isP(x,c)).length}</span>${'AGMITRU'.split('').filter(k=>cnt(k)).map(k=>`<span class="tag ${k==='R'||k==='U'?'y':'r'}">${ST[k]} ${cnt(k)}</span>`).join('')}<span class="tag n">Da segnare ${ath.filter(a=>!(s.rec||{})[a.id]).length}</span></div>
   <button class="btn big" data-act="allP">Segna presenti tutte/i quelli non ancora segnati</button>
-  <div class="card" style="margin-top:12px">${ath.map(a=>{const r=(s.rec||{})[a.id];return `<div class="ath"><div class="atop"><span class="num">${esc(a.num||'–')}</span><span style="flex:1"><b>${esc(nm(a))}</b><br><span class="mute">${esc(a.role||'')}${inRoster(a,s.team,s.date)?'':' · non più in rosa'}</span></span>${cup(a.id)}</div><div class="seg" role="group" aria-label="Stato ${esc(nm(a))}">${Object.keys(ST).map(k=>`<button class="s-${k}" data-act="st" data-a="${esc(a.id)}" data-s="${k}" aria-pressed="${r===k}" title="${ST[k]}">${k}</button>`).join('')}</div></div>`}).join('')||'<p class="empty">Nessun atleta in rosa a questa data. Aggiungili da Impostazioni → Atleti.</p>'}</div>
+  <div class="card" style="margin-top:12px">${ath.map(a=>{const r=(s.rec||{})[a.id];return `<div class="ath"><div class="atop"><span class="num">${esc(a.num||'–')}</span><span style="flex:1"><b>${esc(nm(a))}</b><br><span class="mute">${esc(roleOf(a))}${inRoster(a,s.team,s.date)?'':' · non più in rosa'}</span></span>${cup(a.id)}</div><div class="seg" role="group" aria-label="Stato ${esc(nm(a))}">${Object.keys(ST).map(k=>`<button class="s-${k}" data-act="st" data-a="${esc(a.id)}" data-s="${k}" aria-pressed="${r===k}" title="${ST[k]}">${k}</button>`).join('')}</div></div>`}).join('')||'<p class="empty">Nessun atleta in rosa a questa data. Aggiungili da Impostazioni → Atleti.</p>'}</div>
   <p class="mute">P presente · A assente · G giustificata · M malattia · I infortunio · T trasporto · R ritardo · U uscita anticipata</p>
   <div class="sec"><h2>Ospiti</h2><button class="btn alt" data-act="addGuest">+ Ospite</button></div>
   <div class="card">${(s.guests||[]).map(g=>{const a=g.a&&S.athletes[g.a];const k=a?a.id:'n:'+(g.name||'').toLowerCase();return `<div class="row"><span class="grow"><b>${esc(a?nm(a):g.name)}</b><br><span class="mute">da ${esc(a?teamsOf(a,s.date):g.from||'altra squadra')}</span></span>${cup(k)}<button class="ib" data-act="rmGuest" data-g="${esc(g.id)}" aria-label="Rimuovi">✕</button></div>`}).join('')||'<p class="mute">Nessun ospite.</p>'}</div>`}
@@ -272,7 +273,7 @@ function sMatch(m){
  <label class="f" style="margin-top:12px">Risultato (set)<input value="${esc(m.res||'')}" data-chg="mres" placeholder="es. 3-1 (25-20, 23-25, 25-18, 25-22)"></label></div>
  <div class="stats"><span class="tag n">Convocati ${L.filter(x=>x.c).length}</span><span class="tag ${rf>14?'r':'n'}">A referto ${rf}/14</span><span class="tag n">In campo ${L.filter(x=>x.f).length}</span></div>
  <button class="btn big" data-act="convAll">Convoca tutta la rosa</button>
- <div class="card" style="margin-top:12px">${ath.map(a=>{const x=p[a.id]||{};const ext=!inRoster(a,m.team,m.date);return `<div class="ath"><div class="atop"><span class="num">${esc(a.num||'–')}</span><span style="flex:1"><b>${esc(nm(a))}</b><br><span class="mute">${esc(a.role||'')}${ext?' · aggregato da '+esc(teamsOf(a,m.date)):''}</span></span>${ext&&(m.extra||[]).includes(a.id)?`<button class="ib" data-act="rmExtra" data-a="${esc(a.id)}" aria-label="Rimuovi">✕</button>`:''}</div>
+ <div class="card" style="margin-top:12px">${ath.map(a=>{const x=p[a.id]||{};const ext=!inRoster(a,m.team,m.date);return `<div class="ath"><div class="atop"><span class="num">${esc(a.num||'–')}</span><span style="flex:1"><b>${esc(nm(a))}</b><br><span class="mute">${esc(roleOf(a))}${ext?' · aggregato da '+esc(teamsOf(a,m.date)):''}</span></span>${ext&&(m.extra||[]).includes(a.id)?`<button class="ib" data-act="rmExtra" data-a="${esc(a.id)}" aria-label="Rimuovi">✕</button>`:''}</div>
  <div class="tri"><button class="tg" data-act="mp" data-a="${esc(a.id)}" data-f="c" aria-pressed="${!!x.c}">Convocato</button><button class="tg" data-act="mp" data-a="${esc(a.id)}" data-f="r" aria-pressed="${!!x.r}">A referto</button><button class="tg f" data-act="mp" data-a="${esc(a.id)}" data-f="f" aria-pressed="${!!x.f}">In campo</button></div></div>`}).join('')||'<p class="empty">Nessun atleta in rosa a questa data.</p>'}</div>
  <button class="btn alt big" data-act="addExtra">+ Aggrega atleta da altra squadra</button></main>`}
 
@@ -330,7 +331,7 @@ function vSettings(){const c=cfg();const ts=teams();const ct=curTeam();
  <div class="sec"><h2>Squadre</h2><button class="btn alt" data-act="newTeam">+ Squadra</button></div><div class="card">${ts.map(t=>`<button class="row" data-act="editTeam" data-id="${esc(t.id)}"><span class="grow"><b>${esc(t.name)}</b><br><span class="mute">${esc(t.champ||'Campionato non indicato')} · ${roster(t.id,today()).length} in rosa</span></span>›</button>`).join('')||'<p class="mute">Nessuna squadra.</p>'}</div>
  <div class="sec"><h2>Atleti</h2><button class="btn alt" data-act="newAth">+ Atleta</button></div>
  <div class="tabs" role="group"><button data-act="afil" data-f="cur" aria-pressed="${fil==='cur'}">${esc(ct?ct.name:'Squadra')}</button><button data-act="afil" data-f="all" aria-pressed="${fil==='all'}">Tutti</button><button data-act="afil" data-f="none" aria-pressed="${fil==='none'}">Fuori rosa</button></div>
- <div class="card">${shown.map(a=>`<button class="row" data-act="editAth" data-id="${esc(a.id)}"><span class="num">${esc(a.num||'–')}</span><span class="grow"><b>${esc(nm(a))}</b><br><span class="mute">${esc([a.role,teamsOf(a,today())].filter(Boolean).join(' · '))}</span></span>›</button>`).join('')||'<p class="mute">Nessun atleta in questo elenco.</p>'}</div>
+ <div class="card">${shown.map(a=>`<button class="row" data-act="editAth" data-id="${esc(a.id)}"><span class="num">${esc(a.num||'–')}</span><span class="grow"><b>${esc(nm(a))}</b><br><span class="mute">${esc([roleOf(a),teamsOf(a,today())].filter(Boolean).join(' · '))}</span></span>›</button>`).join('')||'<p class="mute">Nessun atleta in questo elenco.</p>'}</div>
  <div class="sec"><h2>Backup</h2></div><div class="card"><p class="mute" style="margin-top:0">${db?'I dati sono salvati nel cloud del tuo account e anche su questo dispositivo.':'I dati sono salvati solo su questo dispositivo. Esporta il backup e mandalo fuori dal telefono (File, Drive, WhatsApp o email): se perdi il telefono, resta solo quella copia.'}</p><div class="sw" style="margin-bottom:8px"><span>Questo è il mio dispositivo principale<br><span class="mute">Solo qui ricevi gli avvisi di backup</span></span><input type="checkbox" ${isMain()?'checked':''} data-chg="main"></div><label class="f" style="margin-bottom:12px">Ricordami il backup ogni (giorni, 0 = mai)<input type="number" min="0" max="365" value="${+c.backupDays||0}" data-chg="cfg" data-k="backupDays"></label><p class="mute">${pref('lastBackup')?'Ultimo backup da questo dispositivo: '+esc(fd(iso(new Date(+pref('lastBackup'))))):'Nessun backup fatto da questo dispositivo.'}</p><div class="grid2"><button class="btn alt" data-act="exp">Esporta backup (JSON)</button><button class="btn ghost" data-act="imp">Importa backup</button></div></div>`}
 
 /* ---------- foglio di dettaglio ---------- */
@@ -350,7 +351,7 @@ function teamForm(t){t=t||{id:uid(),name:'',days:[]};const D=['lun','mar','mer',
 let memDraft=[];
 function athForm(a){a=a?clone(a):{id:uid(),first:'',last:'',mem:[]};const ct=curTeam();memDraft=a.mem&&a.mem.length?a.mem:(ct?[{t:ct.id,from:'',to:''}]:[]);
  modal(a.first?'Modifica atleta':'Nuovo atleta',`<div class="grid2"><label class="f">Nome<input id="f_first" value="${esc(a.first)}"></label><label class="f">Cognome<input id="f_last" value="${esc(a.last)}"></label>
- <label class="f">Ruolo<select id="f_role"><option value="">—</option>${ROLES.map(r=>`<option ${a.role===r?'selected':''}>${r}</option>`).join('')}</select></label><label class="f">Numero maglia<input id="f_num" inputmode="numeric" value="${esc(a.num||'')}"></label>
+ <label class="f">Ruolo<select id="f_role"><option value="">—</option>${ROLES.map(r=>`<option ${roleOf(a)===r?'selected':''}>${r}</option>`).join('')}</select></label><label class="f">Numero maglia<input id="f_num" inputmode="numeric" value="${esc(a.num||'')}"></label>
  <label class="f">Anno di nascita<input id="f_born" inputmode="numeric" value="${esc(a.born||'')}"></label></div>
  <label class="f">Note<input id="f_note" value="${esc(a.note||'')}"></label>
  <h3 style="font-size:20px;margin:14px 0 4px">Squadre e periodi in rosa</h3><p class="mute" style="margin:0 0 8px">Lascia vuoto "dal" se è in rosa da inizio stagione, vuoto "al" se lo è ancora. Per un'uscita a stagione iniziata compila "al"; per un ingresso, "dal".</p>
