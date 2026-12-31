@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Presenze volley</title>
+<meta name="claude:search" content="App per allenatori di pallavolo che registra le presenze agli allenamenti, le convocazioni e le presenze a referto in campionato. Gestisce squadre, atleti, rosa durante la stagione, ospiti, report mensili colorati a soglie e la classifica del gioco del mese. Interfaccia mobile a schede con barra in basso, simile a un registro presenze sportivo.">
+<meta name="theme-color" content="#1d3fbf">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f5fb,#0c1020);--card:light-dark(#fff,#151b33);--ink:light-dark(#121a33,#e8ecfa);--mute:light-dark(#5d6787,#9aa4c6);--line:light-dark(#dde2f0,#262f52);--pri:#1d3fbf;--pri2:light-dark(#e6ebff,#1c2758);--acc:#ff6a2b;--ok:#18a058;--okb:light-dark(#dcf5e7,#123a26);--wa:#d99a00;--wab:light-dark(#fff2cc,#3d3110);--ko:#d93b3b;--kob:light-dark(#fde1e1,#451a1d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:44px}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--pri);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 0;position:sticky;top:0;z-index:5}
+.hrow{display:flex;align-items:center;gap:10px;max-width:900px;margin:auto}
+.hrow h1{font-size:24px;flex:1}
+.sync{font-size:13px;background:#ffffff26;border-radius:99px;padding:3px 10px;white-space:nowrap}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0;max-width:900px;margin:auto;scrollbar-width:none}
+.chip{flex:none;border-radius:99px;padding:8px 16px;min-height:40px;background:#ffffff1f;color:#fff;font-weight:600}
+.chip[aria-pressed=true]{background:#fff;color:var(--pri)}
+main{max-width:900px;margin:auto;padding:16px}
+</style>
+<header>
+ <div class="hrow"><svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#fff"/><path d="M32 4c8 10 8 26 0 34M8 46c12-2 22-10 24-22M56 46C44 50 30 46 24 36" fill="none" stroke="#ff6a2b" stroke-width="5" stroke-linecap="round"/></svg><h1>Presenze volley</h1><span class="sync" id="sync">Su questo dispositivo</span></div>
+ <div class="chips" id="teams" role="toolbar" aria-label="Squadra"></div>
+</header>
+
+<style>
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.sec{display:flex;align-items:end;justify-content:space-between;gap:10px;margin:22px 0 10px}
+.sec h2{font-size:24px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 16px;border-radius:10px;background:var(--pri);color:#fff;font-weight:600}
+.btn.alt{background:var(--pri2);color:light-dark(var(--pri),#c9d4ff)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.btn.warn{background:var(--ko)}
+.btn.big{width:100%;font-size:18px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);width:100%;text-align:start}
+.row:last-child{border-bottom:0}
+.row .grow{flex:1}
+.mute{color:var(--mute);font-size:14px}
+.tag{display:inline-block;font-size:13px;font-weight:600;border-radius:99px;padding:3px 10px;white-space:nowrap}
+.fu{background:light-dark(#fadcf2,#4a1840);color:light-dark(#9b1c7d,#f6a6de)}.g{background:var(--okb);color:light-dark(#0d6b3a,#7fe0ad)}.or{background:light-dark(#ffe1c7,#4a2a12);color:light-dark(#a24a00,#ffbf8a)}.y{background:var(--wab);color:light-dark(#7a5600,#f5cf6b)}.r{background:var(--kob);color:light-dark(#a31f1f,#ff9b9b)}.n{background:var(--pri2);color:var(--mute)}
+.date{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;font-size:20px;font-weight:700;width:58px;text-align:center;line-height:1}
+.date small{display:block;font:500 13px Barlow,system-ui,sans-serif;color:var(--mute)}
+.empty{text-align:center;padding:30px 10px;color:var(--mute)}
+.alert{border-left:4px solid var(--acc)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
+label.f{display:block;font-size:14px;color:var(--mute);font-weight:600}
+label.f>*{margin-top:4px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+.sw input{width:52px;height:30px;min-height:0;accent-color:var(--pri)}
+</style>
+<main id="main"><p class="empty">Caricamento…</p></main>
+
+<style>
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav a{flex:1;max-width:140px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 2px 8px;color:var(--mute);text-decoration:none;font-size:13px;font-weight:600}
+nav a svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav a[aria-current=page]{color:var(--pri)}
+:root[data-theme=dark] nav a[aria-current=page]{color:#8fa6ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) nav a[aria-current=page]{color:#8fa6ff}}
+</style>
+<nav id="nav"></nav>
+
+<style>
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:10;overflow-y:auto;padding-bottom:40px}
+.sheet[hidden],.modal[hidden]{display:none}
+.shead{position:sticky;top:0;background:var(--pri);color:#fff;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 8px 8px;z-index:2}
+.shead h2{flex:1;font-size:22px}
+.ib{min-width:44px;min-height:44px;border-radius:10px;color:inherit;display:inline-grid;place-items:center;font-size:22px}
+.ath{padding:12px 0;border-bottom:1px solid var(--line)}
+.ath:last-child{border-bottom:0}
+.atop{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.num{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;font-weight:700;font-size:20px;width:36px;height:36px;border-radius:9px;background:var(--pri2);display:grid;place-items:center;flex:none}
+.seg{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+.seg button{min-height:44px;border-radius:9px;border:1px solid var(--line);font-weight:700;background:var(--card)}
+.seg button[aria-pressed=true]{color:#fff;border-color:transparent}
+.s-P[aria-pressed=true]{background:var(--ok)}.s-A[aria-pressed=true]{background:var(--ko)}.s-G[aria-pressed=true]{background:#2a8f84}.s-M[aria-pressed=true]{background:#8a4fd8}.s-I[aria-pressed=true]{background:#e0622a}.s-T[aria-pressed=true]{background:#4a6491}.s-R[aria-pressed=true],.s-U[aria-pressed=true]{background:var(--wa)}
+.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tg{min-height:44px;border-radius:9px;border:1px solid var(--line);font-weight:600;background:var(--card);font-size:15px}
+.tg[aria-pressed=true]{background:var(--pri);color:#fff;border-color:transparent}
+.tg.f[aria-pressed=true]{background:var(--acc)}
+.cup{min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center}
+.cup svg{width:22px;height:22px;fill:none;stroke:var(--mute);stroke-width:2}
+.cup[aria-pressed=true]{background:#ffd34d;border-color:#e3b200}.cup[aria-pressed=true] svg{stroke:#6b4a00;fill:#ffe9a0}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.modal{position:fixed;inset:0;background:#0009;z-index:20;display:flex;align-items:end;justify-content:center}
+.mbox{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow-y:auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.modal{align-items:center}.mbox{border-radius:18px}}
+.mbox h3{font-size:24px;margin-bottom:12px}
+.mbox .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.mbox label.f{margin-bottom:12px}
+.days{display:flex;flex-wrap:wrap;gap:6px}
+.days label{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:9px;padding:6px 10px;min-height:44px;background:var(--card)}
+.days input{width:auto;min-height:0}
+table.rep{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+.rep th,.rep td{padding:8px 6px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+.rep th{font-weight:600;color:var(--mute);font-size:13px}
+.rep td:first-child,.rep th:first-child{text-align:start;position:sticky;left:0;background:var(--card);z-index:1;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.rep .tag{min-width:48px}
+.bar{height:10px;border-radius:99px;background:var(--acc)}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:30;font-weight:600;max-width:90vw}
+.tabs{display:flex;gap:6px;background:var(--pri2);border-radius:12px;padding:4px;margin-bottom:14px}
+.tabs button{flex:1;min-height:40px;border-radius:9px;font-weight:600;color:var(--mute)}
+.tabs button[aria-pressed=true]{background:var(--card);color:var(--ink)}
+</style>
+<div class="sheet" id="sheet" hidden></div>
+<div class="modal" id="modal" hidden><div class="mbox" id="mbox" role="dialog" aria-modal="true"></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>iso(new Date());
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const MESI=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+const MESIL=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+const GG=['dom','lun','mar','mer','gio','ven','sab'];
+const fd=s=>{if(!s)return'';const d=pd(s);return GG[d.getDay()]+' '+d.getDate()+' '+MESI[d.getMonth()]+' '+d.getFullYear()};
+const ROLES=['Palleggiatore','Opposto','Schiacciatore','Centrale','Libero','Universale'];
+const ST={P:'Presente',A:'Assente',G:'Giustificata',M:'Malattia',I:'Infortunio',T:'Trasporto',R:'Ritardo',U:'Uscita anticipata'};
+const COLLS=['teams','athletes','trainings','matches','config'];
+const S={teams:{},athletes:{},trainings:{},matches:{},config:{}};
+const DEF={id:'main',seasonStart:'',seasonEnd:'',thrT:[90,85,70,50],thrC:[null,75,50,null],ruPresent:true,exMI:false,backupDays:14,game:false,gameName:'Gioco del mese'};
+const cfg=()=>({...DEF,...(S.config.main||{})});
+const LS='vp.data.v1';
+let db=null,sheet=null,rtab='t',gmonth=today().slice(0,7);
+
+/* ---------- storage: locale sempre, cloud se disponibile ---------- */
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d)for(const c of COLLS)S[c]=d[c]||{}}catch(e){}}
+function pref(k,v){try{if(v===undefined)return localStorage.getItem('vp.'+k);localStorage.setItem('vp.'+k,v)}catch(e){}}
+function put(coll,obj,quiet){obj={...obj,u:Date.now()};S[coll][obj.id]=obj;saveLocal();
+ if(db)db.doc(coll+'/'+obj.id).set(obj).catch(()=>toast('Salvataggio cloud non riuscito: dato tenuto sul dispositivo'));
+ if(!quiet)render();return obj}
+function del(coll,id){const o=S[coll][id];if(o)put(coll,{...o,deleted:true})}
+const all=c=>Object.values(S[c]).filter(o=>!o.deleted);
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+async function connect(){
+ try{if(!window.claude||!window.claude.use)return;const d=await window.claude.use('db');if(!d)return;db=d;
+  $('#sync').textContent='Sincronizzo…';
+  for(const c of COLLS){let pushed=false;
+   db.collection(c).onSnapshot(snap=>{let ch=false;
+    for(const doc of snap.docs){const r=doc.data(),l=S[c][doc.id];if(!l||(r.u||0)>(l.u||0)){S[c][doc.id]={...clone(r),id:doc.id};ch=true}}
+    if(!pushed&&!(snap.metadata&&snap.metadata.fromCache)){pushed=true;const rem={};for(const doc of snap.docs)rem[doc.id]=doc.data().u||0;
+     for(const[id,o]of Object.entries(S[c]))if(!(id in rem)||(o.u||0)>rem[id])db.doc(c+'/'+id).set(o).catch(()=>{});
+     $('#sync').textContent='Salvato in cloud'}
+    if(ch){saveLocal();soft()}
+   },()=>{$('#sync').textContent='Cloud non raggiungibile'})}
+ }catch(e){}
+}
+function soft(){const a=document.activeElement;if(!$('#modal').hidden||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))return setTimeout(soft,1500);render()}
+
+/* ---------- dominio ---------- */
+const isMain=()=>pref('main')!=='0';
+function backupDue(){const bd=+cfg().backupDays||0,lb=pref('lastBackup');return isMain()&&bd>0&&all('trainings').some(x=>Object.keys(x.rec||{}).length)&&(!lb||(Date.now()-+lb)/864e5>=bd)}
+const teams=()=>all('teams').sort((a,b)=>a.name.localeCompare(b.name));
+function curTeam(){const ts=teams();return ts.find(t=>t.id===pref('team'))||ts[0]}
+const nm=a=>a?(a.last+' '+a.first).trim():'?';
+const inRoster=(a,tid,d)=>(a.mem||[]).some(m=>m.t===tid&&(!m.from||m.from<=d)&&(!m.to||d<=m.to));
+const byNum=(a,b)=>(+a.num||999)-(+b.num||999)||nm(a).localeCompare(nm(b));
+const roster=(tid,d)=>all('athletes').filter(a=>inRoster(a,tid,d)).sort(byNum);
+const isP=(s,c)=>s==='P'||(c.ruPresent&&(s==='R'||s==='U'));
+const BK=['fu','g','y','or'],BL=['Fucsia','Verde','Giallo','Arancio'];
+const nthr=t=>{t=t||[];return t.length===2?[null,t[0],t[1],null]:[0,1,2,3].map(i=>t[i]===''||t[i]==null?null:+t[i])};
+const band=(p,thr)=>{if(p==null)return 'n';const t=nthr(thr);for(let i=0;i<4;i++)if(t[i]!=null&&p>=t[i])return BK[i];return 'r'};
+const bands=thr=>{const t=nthr(thr);const L=[];let low=null;t.forEach((v,i)=>{if(v!=null){L.push([BK[i],v]);low=v}});return{L,low}};
+const pctTag=(p,thr,extra)=>`<span class="tag ${band(p,thr)}">${p==null?'–':p+'%'}${extra||''}</span>`;
+function teamTrainings(tid){const c=cfg(),td=today();return all('trainings').filter(t=>t.team===tid&&!t.cancel&&t.date<=td&&(!c.seasonStart||t.date>=c.seasonStart)&&(!c.seasonEnd||t.date<=c.seasonEnd))}
+function tStats(aid,ses,c){const r={n:0,p:0,A:0,G:0,M:0,I:0,T:0,R:0,U:0};for(const t of ses){const s=t.rec&&t.rec[aid];if(!s)continue;if(s!=='P')r[s]++;if(c.exMI&&(s==='M'||s==='I'||s==='G'))continue;r.n++;if(isP(s,c))r.p++}r.pct=r.n?Math.round(r.p*100/r.n):null;return r}
+function teamMatches(tid){const t=S.teams[tid]||{};return all('matches').filter(m=>m.team===tid&&(!t.cs||m.date>=t.cs)&&(!t.ce||m.date<=t.ce))}
+const compiled=m=>Object.values(m.p||{}).some(x=>x.c);
+function months(a,b){const r=[];let[y,m]=a.split('-').map(Number);const[ty,tm]=b.split('-').map(Number);while((y<ty||(y===ty&&m<=tm))&&r.length<36){r.push(y+'-'+pad(m));if(++m>12){m=1;y++}}return r}
+
+/* ---------- UI di base ---------- */
+const NAV=[['allenamenti','Allenamenti','<path d="M4 19h16M6 15l4-4 3 3 5-6"/>'],['gare','Gare','<circle cx="12" cy="12" r="8"/><path d="M12 4c3 4 3 11 0 16M4.5 15c5 0 10-4 11-10"/>'],['report','Report','<path d="M5 20V10M12 20V4M19 20v-7"/>'],['gioco','Gioco','<path d="M8 4h8v5a4 4 0 0 1-8 0zM12 13v4M8 20h8M16 6h3a3 3 0 0 1-3 4M8 6H5a3 3 0 0 0 3 4"/>'],['impostazioni','Impostaz.','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>']];
+function view(){const h=location.hash.slice(1);const ok=NAV.map(n=>n[0]).filter(n=>n!=='gioco'||cfg().game);return ok.includes(h)?h:'allenamenti'}
+function toast(m){const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2600)}
+let mSave=null;
+function modal(title,html,onSave,saveLabel){$('#mbox').innerHTML=`<h3>${esc(title)}</h3>${html}<div class="acts"><button class="btn ghost" data-act="mclose">Annulla</button>${onSave?`<button class="btn" data-act="msave">${esc(saveLabel||'Salva')}</button>`:''}</div>`;mSave=onSave;$('#modal').hidden=false;const f=$('#mbox input,#mbox select');if(f&&!('ontouchstart' in window))f.focus()}
+function closeModal(){$('#modal').hidden=true;mSave=null}
+function ask(msg,yes,label){modal('Conferma',`<p>${esc(msg)}</p>`,()=>{yes();return true},label||'Conferma')}
+const v=id=>{const e=document.getElementById(id);return e?(e.type==='checkbox'?e.checked:e.value.trim()):''};
+
+function render(){
+ const c=cfg(),ts=teams(),ct=curTeam(),vw=view();
+ $('#teams').innerHTML=ts.map(t=>`<button class="chip" data-act="team" data-id="${esc(t.id)}" aria-pressed="${ct&&t.id===ct.id}">${esc(t.name)}</button>`).join('')||'<span class="chip" aria-pressed="false">Nessuna squadra</span>';
+ $('#nav').innerHTML=NAV.filter(n=>n[0]!=='gioco'||c.game).map(n=>`<a href="#${n[0]}" ${n[0]===vw?'aria-current="page"':''}><svg viewBox="0 0 24 24">${n[2]}</svg>${n[1]}</a>`).join('');
+ $('#main').innerHTML=({allenamenti:vTrain,gare:vMatches,report:vReport,gioco:vGame,impostazioni:vSettings})[vw]();
+ renderSheet();
+}
+const noTeam=()=>`<div class="card empty"><h2>Inizia da qui</h2><p>Crea la prima squadra e aggiungi le atlete/gli atleti.</p><button class="btn" data-act="newTeam">Nuova squadra</button></div>`;
+
+/* ---------- ALLENAMENTI ---------- */
+function vTrain(){
+ const t=curTeam();if(!t)return noTeam();const c=cfg(),td=today();
+ const ses=all('trainings').filter(x=>x.team===t.id).sort((a,b)=>b.date.localeCompare(a.date));
+ const fut=ses.filter(s=>s.date>td).reverse().slice(0,4),past=ses.filter(s=>s.date<=td);
+ let h='';
+ const lb=pref('lastBackup');
+ if(backupDue())h+=`<div class="card alert"><b>Backup da fare</b><p class="mute" style="margin:4px 0 10px">${lb?'Ultimo backup '+Math.floor((Date.now()-+lb)/864e5)+' giorni fa su questo dispositivo.':'Non hai ancora fatto un backup da questo dispositivo.'}</p><button class="btn" data-act="exp">Fai il backup ora</button></div>`;
+ const tdS=ses.find(s=>s.date===td);
+ h+=`<div class="grid2"><button class="btn big" data-act="${tdS?'openT':'newT'}" data-id="${tdS?esc(tdS.id):''}">${tdS?'Apri allenamento di oggi':'Allenamento di oggi'}</button><button class="btn big alt" data-act="genT">Genera calendario allenamenti</button></div>`;
+ if(fut.length)h+=`<div class="sec"><h2>Prossimi</h2></div><div class="card">${fut.map(s=>tRow(s,c)).join('')}</div>`;
+ h+=`<div class="sec"><h2>Svolti</h2><button class="btn ghost" data-act="newT" data-other="1">+ Altra data</button></div>`;
+ if(!past.length)h+='<div class="card empty">Nessun allenamento registrato.</div>';
+ let mk='';for(const s of past){const m=s.date.slice(0,7);if(m!==mk){if(mk)h+='</div>';mk=m;const[y,mm]=m.split('-');h+=`<h3 class="mute" style="margin:14px 4px 6px;font-size:17px">${MESIL[+mm-1]} ${y}</h3><div class="card">`}h+=tRow(s,c)}
+ if(mk)h+='</div>';return h}
+function tRow(s,c){const d=pd(s.date);const recs=Object.values(s.rec||{});const p=recs.filter(x=>isP(x,c)).length;
+ const st=s.cancel?'<span class="tag n">Annullato</span>':!recs.length?(s.date>today()?'<span class="tag n">Programmato</span>':'<span class="tag r">Da compilare</span>'):pctTag(Math.round(p*100/recs.length),c.thrT,` · ${p}/${recs.length}`);
+ return `<button class="row" data-act="openT" data-id="${esc(s.id)}"><span class="date">${d.getDate()}<small>${GG[d.getDay()]}</small></span><span class="grow">${s.note?esc(s.note):'<span class="mute">'+MESI[d.getMonth()]+' '+d.getFullYear()+'</span>'}${(s.guests||[]).length?`<br><span class="mute">${s.guests.length} ospiti</span>`:''}</span>${st}</button>`}
+
+function sTrain(s){
+ const c=cfg(),t=S.teams[s.team]||{name:'?'};
+ const ids=new Set(roster(s.team,s.date).map(a=>a.id));for(const k in s.rec||{})ids.add(k);
+ const ath=[...ids].map(i=>S.athletes[i]).filter(Boolean).sort(byNum);
+ const recs=Object.values(s.rec||{});const cnt=k=>recs.filter(x=>x===k).length;const win=new Set(s.win||[]);
+ const cup=k=>c.game?`<button class="cup" data-act="win" data-k="${esc(k)}" aria-pressed="${win.has(k)}" aria-label="Vincitore ${esc(c.gameName)}"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM12 13v4M8 20h8"/></svg></button>`:'';
+ let h=`<div class="shead"><button class="ib" data-act="close" aria-label="Indietro">‹</button><h2>${esc(t.name)} · allenamento</h2><button class="ib" data-act="delT" aria-label="Elimina allenamento"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div><main>
+ <div class="card grid2"><label class="f">Data<input type="date" value="${esc(s.date)}" data-chg="tdate"></label><label class="f">Note<input value="${esc(s.note||'')}" data-chg="tnote" placeholder="es. palestra B, lavoro in battuta"></label></div>
+ <div class="card"><div class="sw"><span>Allenamento annullato<br><span class="mute">Escluso dalle statistiche</span></span><input type="checkbox" data-chg="tcancel" ${s.cancel?'checked':''}></div></div>`;
+ if(!s.cancel){
+  h+=`<div class="stats"><span class="tag g">Presenti ${recs.filter(x=>isP(x,c)).length}</span>${'AGMITRU'.split('').filter(k=>cnt(k)).map(k=>`<span class="tag ${k==='R'||k==='U'?'y':'r'}">${ST[k]} ${cnt(k)}</span>`).join('')}<span class="tag n">Da segnare ${ath.filter(a=>!(s.rec||{})[a.id]).length}</span></div>
+  <button class="btn big" data-act="allP">Segna presenti tutte/i quelli non ancora segnati</button>
+  <div class="card" style="margin-top:12px">${ath.map(a=>{const r=(s.rec||{})[a.id];return `<div class="ath"><div class="atop"><span class="num">${esc(a.num||'–')}</span><span style="flex:1"><b>${esc(nm(a))}</b><br><span class="mute">${esc(a.role||'')}${inRoster(a,s.team,s.date)?'':' · non più in rosa'}</span></span>${cup(a.id)}</div><div class="seg" role="group" aria-label="Stato ${esc(nm(a))}">${Object.keys(ST).map(k=>`<button class="s-${k}" data-act="st" data-a="${esc(a.id)}" data-s="${k}" aria-pressed="${r===k}" title="${ST[k]}">${k}</button>`).join('')}</div></div>`}).join('')||'<p class="empty">Nessun atleta in rosa a questa data. Aggiungili da Impostazioni → Atleti.</p>'}</div>
+  <p class="mute">P presente · A assente · G giustificata · M malattia · I infortunio · T trasporto · R ritardo · U uscita anticipata</p>
+  <div class="sec"><h2>Ospiti</h2><button class="btn alt" data-act="addGuest">+ Ospite</button></div>
+  <div class="card">${(s.guests||[]).map(g=>{const a=g.a&&S.athletes[g.a];const k=a?a.id:'n:'+(g.name||'').toLowerCase();return `<div class="row"><span class="grow"><b>${esc(a?nm(a):g.name)}</b><br><span class="mute">da ${esc(a?teamsOf(a,s.date):g.from||'altra squadra')}</span></span>${cup(k)}<button class="ib" data-act="rmGuest" data-g="${esc(g.id)}" aria-label="Rimuovi">✕</button></div>`}).join('')||'<p class="mute">Nessun ospite.</p>'}</div>`}
+ return h+'</main>'}
+const teamsOf=(a,d)=>(a.mem||[]).filter(m=>(!m.from||m.from<=d)&&(!m.to||d<=m.to)).map(m=>(S.teams[m.t]||{}).name).filter(Boolean).join(', ')||'società';
+
+/* ---------- GARE ---------- */
+function vMatches(){
+ const t=curTeam();if(!t)return noTeam();const td=today();
+ const ms=all('matches').filter(m=>m.team===t.id).sort((a,b)=>a.date.localeCompare(b.date));
+ const fut=ms.filter(m=>m.date>=td),past=ms.filter(m=>m.date<td).reverse();
+ let h=`<div class="card"><b>${esc(t.champ||'Campionato')}</b><div class="mute">${t.cs?'dal '+esc(fd(t.cs)):'inizio non impostato'} ${t.ce?'al '+esc(fd(t.ce)):''}</div></div>
+ <div class="grid2"><button class="btn big" data-act="newM">+ Nuova gara</button><button class="btn big alt" data-act="csvM">Importa calendario</button></div>`;
+ h+=`<div class="sec"><h2>In programma</h2></div><div class="card">${fut.map(mRow).join('')||'<p class="mute">Nessuna gara in programma.</p>'}</div>`;
+ h+=`<div class="sec"><h2>Giocate</h2></div><div class="card">${past.map(mRow).join('')||'<p class="mute">Nessuna gara giocata.</p>'}</div>`;
+ return h}
+function mRow(m){const d=pd(m.date);const p=Object.values(m.p||{});const cv=p.filter(x=>x.c).length,rf=p.filter(x=>x.r).length;
+ return `<button class="row" data-act="openM" data-id="${esc(m.id)}"><span class="date">${d.getDate()}<small>${MESI[d.getMonth()]}</small></span><span class="grow"><b>${m.home?'vs ':'@ '}${esc(m.opp)}</b><br><span class="mute">${esc([m.time,m.round,m.venue].filter(Boolean).join(' · '))}</span></span>${m.res?`<span class="tag n">${esc(m.res)}</span>`:cv?`<span class="tag g">${cv} conv · ${rf} ref</span>`:m.date<today()?'<span class="tag r">Da compilare</span>':''}</button>`}
+function sMatch(m){
+ const t=S.teams[m.team]||{name:'?'};const ids=new Set(roster(m.team,m.date).map(a=>a.id));for(const k in m.p||{})ids.add(k);for(const k of m.extra||[])ids.add(k);
+ const ath=[...ids].map(i=>S.athletes[i]).filter(Boolean).sort(byNum);const p=m.p||{};const L=Object.values(p);
+ const rf=L.filter(x=>x.r).length;
+ return `<div class="shead"><button class="ib" data-act="close" aria-label="Indietro">‹</button><h2>${m.home?'vs ':'@ '}${esc(m.opp)}</h2><button class="ib" data-act="editM" data-id="${esc(m.id)}" aria-label="Modifica">✎</button></div><main>
+ <div class="card"><h3 style="font-size:24px">${esc(m.home?t.name+' – '+m.opp:m.opp+' – '+t.name)}</h3><p class="mute" style="margin:6px 0 0">${esc(fd(m.date))}${m.time?' · ore '+esc(m.time):''}${m.round?' · '+esc(m.round):''}<br>${esc(m.venue||'Luogo non indicato')}${m.meet?'<br>Ritrovo: '+esc(m.meet):''}</p>
+ <label class="f" style="margin-top:12px">Risultato (set)<input value="${esc(m.res||'')}" data-chg="mres" placeholder="es. 3-1 (25-20, 23-25, 25-18, 25-22)"></label></div>
+ <div class="stats"><span class="tag n">Convocati ${L.filter(x=>x.c).length}</span><span class="tag ${rf>14?'r':'n'}">A referto ${rf}/14</span><span class="tag n">In campo ${L.filter(x=>x.f).length}</span></div>
+ <button class="btn big" data-act="convAll">Convoca tutta la rosa</button>
+ <div class="card" style="margin-top:12px">${ath.map(a=>{const x=p[a.id]||{};const ext=!inRoster(a,m.team,m.date);return `<div class="ath"><div class="atop"><span class="num">${esc(a.num||'–')}</span><span style="flex:1"><b>${esc(nm(a))}</b><br><span class="mute">${esc(a.role||'')}${ext?' · aggregato da '+esc(teamsOf(a,m.date)):''}</span></span>${ext&&(m.extra||[]).includes(a.id)?`<button class="ib" data-act="rmExtra" data-a="${esc(a.id)}" aria-label="Rimuovi">✕</button>`:''}</div>
+ <div class="tri"><button class="tg" data-act="mp" data-a="${esc(a.id)}" data-f="c" aria-pressed="${!!x.c}">Convocato</button><button class="tg" data-act="mp" data-a="${esc(a.id)}" data-f="r" aria-pressed="${!!x.r}">A referto</button><button class="tg f" data-act="mp" data-a="${esc(a.id)}" data-f="f" aria-pressed="${!!x.f}">In campo</button></div></div>`}).join('')||'<p class="empty">Nessun atleta in rosa a questa data.</p>'}</div>
+ <button class="btn alt big" data-act="addExtra">+ Aggrega atleta da altra squadra</button></main>`}
+
+/* ---------- REPORT ---------- */
+function vReport(){
+ const t=curTeam();if(!t)return noTeam();
+ return `<button class="btn big" data-act="pdf" style="margin-bottom:14px">Esporta report in PDF</button><div class="tabs" role="group"><button data-act="rtab" data-t="t" aria-pressed="${rtab==='t'}">Allenamenti</button><button data-act="rtab" data-t="c" aria-pressed="${rtab==='c'}">Campionato</button></div>`+(rtab==='t'?repT(t):repC(t))}
+const legend=thr=>{const{L,low}=bands(thr);return `<div class="legend">${L.map(([k,v])=>`<span class="tag ${k}">≥ ${v}%</span>`).join('')}${low!=null?`<span class="tag r">&lt; ${low}%</span>`:''}</div>`};
+function repT(t){
+ const c=cfg(),ses=teamTrainings(t.id),td=today();
+ if(!ses.length)return '<div class="card empty">Nessun allenamento svolto da analizzare.</div>';
+ const first=c.seasonStart||ses.map(s=>s.date).sort()[0];let last=c.seasonEnd&&c.seasonEnd<td?c.seasonEnd:td;
+ const ms=months(first.slice(0,7),last.slice(0,7));
+ const ids=new Set(roster(t.id,td).map(a=>a.id));for(const s of ses)for(const k in s.rec||{})ids.add(k);
+ const ath=[...ids].map(i=>S.athletes[i]).filter(Boolean).sort(byNum);
+ const tot=ath.map(a=>tStats(a.id,ses,c));const glob=tot.reduce((r,x)=>(r.n+=x.n,r.p+=x.p,r),{n:0,p:0});
+ const gp=glob.n?Math.round(glob.p*100/glob.n):null;
+ let h=`<div class="card"><h2 style="font-size:30px">${gp??'–'}%<span class="mute" style="font:500 16px Barlow,system-ui,sans-serif"> presenza media squadra</span></h2><p class="mute" style="margin:4px 0 0">${ses.length} allenamenti svolti · ${c.ruPresent?'R e U contano come presenza':'R e U contano come assenza'}${c.exMI?' · G, M e I escluse dal calcolo':''}</p>${legend(c.thrT)}</div>
+ <div class="sec"><h2>Per mese</h2></div><div class="card scroll"><table class="rep"><thead><tr><th>Atleta</th>${ms.map(m=>`<th>${MESI[+m.slice(5)-1]}</th>`).join('')}<th>Totale</th></tr></thead><tbody>
+ ${ath.map((a,i)=>`<tr><td>${esc(a.num?a.num+' ':'')}${esc(nm(a))}</td>${ms.map(m=>{const r=tStats(a.id,ses.filter(s=>s.date.startsWith(m)),c);return `<td>${pctTag(r.pct,c.thrT)}</td>`}).join('')}<td>${pctTag(tot[i].pct,c.thrT)}<div class="mute">${tot[i].p}/${tot[i].n}</div></td></tr>`).join('')}</tbody></table></div>
+ <div class="sec"><h2>Giustificativi</h2></div><div class="card scroll"><table class="rep"><thead><tr><th>Atleta</th>${'AGMITRU'.split('').map(k=>`<th title="${ST[k]}">${k}</th>`).join('')}</tr></thead><tbody>
+ ${ath.map((a,i)=>`<tr><td>${esc(nm(a))}</td>${'AGMITRU'.split('').map(k=>`<td>${tot[i][k]||'·'}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="mute">A assente · G giustificata · M malattia · I infortunio · T trasporto · R ritardo · U uscita anticipata</p></div>`;
+ const gs={};for(const s of ses)for(const g of s.guests||[]){const a=g.a&&S.athletes[g.a];const k=a?nm(a):g.name;gs[k]=gs[k]||{n:0,f:a?teamsOf(a,s.date):g.from};gs[k].n++}
+ const gl=Object.entries(gs).sort((a,b)=>b[1].n-a[1].n);
+ if(gl.length)h+=`<div class="sec"><h2>Ospiti ricevuti</h2></div><div class="card">${gl.map(([k,x])=>`<div class="row"><span class="grow"><b>${esc(k)}</b><br><span class="mute">${esc(x.f||'')}</span></span><span class="tag n">${x.n}</span></div>`).join('')}</div>`;
+ return h}
+function repC(t){
+ const c=cfg(),ms=teamMatches(t.id).filter(compiled);
+ if(!ms.length)return '<div class="card empty">Nessuna gara con convocazioni registrate.</div>';
+ const ids=new Set(roster(t.id,today()).map(a=>a.id));for(const m of ms)for(const k in m.p||{})ids.add(k);
+ const ath=[...ids].map(i=>S.athletes[i]).filter(Boolean).sort(byNum);
+ const st=a=>{const r={n:0,c:0,r:0,f:0};for(const m of ms){const x=(m.p||{})[a.id];if(!inRoster(a,m.team,m.date)&&!x)continue;r.n++;if(x){if(x.c)r.c++;if(x.r)r.r++;if(x.f)r.f++}}return r};
+ const P=(x,n)=>n?Math.round(x*100/n):null;
+ return `<div class="card"><h2 style="font-size:26px">${esc(t.champ||'Campionato')}</h2><p class="mute" style="margin:4px 0 0">${ms.length} gare compilate · percentuali sulle gare in cui l'atleta era in rosa</p>${legend(c.thrC)}</div>
+ <div class="card scroll"><table class="rep"><thead><tr><th>Atleta</th><th>Convocato</th><th>A referto</th><th>In campo</th></tr></thead><tbody>
+ ${ath.map(a=>{const r=st(a);return `<tr><td>${esc(a.num?a.num+' ':'')}${esc(nm(a))}</td>${['c','r','f'].map(k=>`<td>${pctTag(P(r[k],r.n),c.thrC)}<div class="mute">${r[k]}/${r.n}</div></td>`).join('')}</tr>`}).join('')}</tbody></table></div>`}
+
+/* ---------- GIOCO ---------- */
+function gameRank(tid,pre,to){const r={};for(const s of all('trainings').filter(x=>x.team===tid&&!x.cancel&&(to?(!pre||x.date>=pre)&&x.date<=to:x.date.startsWith(pre))))for(const k of s.win||[]){let name;if(k.startsWith('n:')){const g=(s.guests||[]).find(g=>'n:'+(g.name||'').toLowerCase()===k);name=(g?g.name:k.slice(2))+' (ospite)'}else name=nm(S.athletes[k]);r[k]=r[k]||{name,n:0};r[k].n++}return Object.values(r).sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name))}
+function rankList(r){if(!r.length)return '<p class="mute">Nessuna vittoria registrata.</p>';const mx=r[0].n;let pos=0,prev=-1;return r.map((x,i)=>{if(x.n!==prev){pos=i+1;prev=x.n}return `<div class="row"><span class="date">${pos}°</span><span class="grow"><b>${esc(x.name)}</b><div class="bar" style="width:${Math.max(8,x.n*100/mx)}%;margin-top:6px${pos===1?'':';background:var(--pri)'}"></div></span><span class="tag ${pos===1?'y':'n'}">${x.n}</span></div>`}).join('')}
+function vGame(){const t=curTeam();if(!t)return noTeam();const c=cfg();const[y,m]=gmonth.split('-');
+ const ss=c.seasonStart?c.seasonStart.slice(0,4):y;
+ return `<div class="card"><h2 style="font-size:28px">${esc(c.gameName)}</h2><label class="f" style="margin-top:10px">Mese<input type="month" value="${esc(gmonth)}" data-chg="gmonth"></label></div>
+ <div class="sec"><h2>Classifica ${MESIL[+m-1]} ${y}</h2></div><div class="card">${rankList(gameRank(t.id,gmonth))}</div>
+ <p class="mute">Le vittorie si segnano con la coppa accanto al nome, dentro ogni allenamento.</p>`}
+
+/* ---------- IMPOSTAZIONI ---------- */
+function vSettings(){const c=cfg();const ts=teams();const ct=curTeam();
+ const ath=all('athletes').sort((a,b)=>nm(a).localeCompare(nm(b)));const fil=pref('afil')||'cur';
+ const shown=fil==='all'?ath:fil==='none'?ath.filter(a=>!(a.mem||[]).some(m=>!m.to||m.to>=today())):ath.filter(a=>ct&&inRoster(a,ct.id,today()));
+ return `<div class="sec"><h2>Stagione</h2></div><div class="card grid2"><label class="f">Inizio stagione<input type="date" value="${esc(c.seasonStart)}" data-chg="cfg" data-k="seasonStart"></label><label class="f">Fine stagione<input type="date" value="${esc(c.seasonEnd)}" data-chg="cfg" data-k="seasonEnd"></label></div>
+ <div class="sec"><h2>Soglie colori</h2></div><div class="card"><p class="mute" style="margin-top:0">Percentuale minima per ogni colore. Lascia vuoto un colore per non usarlo; sotto l’ultima soglia è rosso.</p>${[['thrT','Allenamenti'],['thrC','Campionato']].map(([k,l])=>`<b>${l}</b><div class="grid2" style="margin:6px 0 14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))">${BL.map((b,i)=>`<label class="f">${b} da (%)<input type="number" min="0" max="100" value="${nthr(c[k])[i]??''}" data-chg="thr" data-k="${k}" data-i="${i}"></label>`).join('')}</div>`).join('')}
+ <div class="sw"><span>Ritardo (R) e uscita anticipata (U) contano come presenza</span><input type="checkbox" ${c.ruPresent?'checked':''} data-chg="cfgb" data-k="ruPresent"></div><div class="sw"><span>Giustificate (G), malattia (M) e infortunio (I) escluse dal calcolo della percentuale</span><input type="checkbox" ${c.exMI?'checked':''} data-chg="cfgb" data-k="exMI"></div></div>
+ <div class="sec"><h2>Gioco del mese</h2></div><div class="card"><div class="sw"><span>Attiva pagina e coppe negli allenamenti</span><input type="checkbox" ${c.game?'checked':''} data-chg="cfgb" data-k="game"></div>${c.game?`<label class="f" style="margin-top:8px">Nome del gioco<input value="${esc(c.gameName)}" data-chg="cfg" data-k="gameName"></label>`:''}</div>
+ <div class="sec"><h2>Squadre</h2><button class="btn alt" data-act="newTeam">+ Squadra</button></div><div class="card">${ts.map(t=>`<button class="row" data-act="editTeam" data-id="${esc(t.id)}"><span class="grow"><b>${esc(t.name)}</b><br><span class="mute">${esc(t.champ||'Campionato non indicato')} · ${roster(t.id,today()).length} in rosa</span></span>›</button>`).join('')||'<p class="mute">Nessuna squadra.</p>'}</div>
+ <div class="sec"><h2>Atleti</h2><button class="btn alt" data-act="newAth">+ Atleta</button></div>
+ <div class="tabs" role="group"><button data-act="afil" data-f="cur" aria-pressed="${fil==='cur'}">${esc(ct?ct.name:'Squadra')}</button><button data-act="afil" data-f="all" aria-pressed="${fil==='all'}">Tutti</button><button data-act="afil" data-f="none" aria-pressed="${fil==='none'}">Fuori rosa</button></div>
+ <div class="card">${shown.map(a=>`<button class="row" data-act="editAth" data-id="${esc(a.id)}"><span class="num">${esc(a.num||'–')}</span><span class="grow"><b>${esc(nm(a))}</b><br><span class="mute">${esc([a.role,teamsOf(a,today())].filter(Boolean).join(' · '))}</span></span>›</button>`).join('')||'<p class="mute">Nessun atleta in questo elenco.</p>'}</div>
+ <div class="sec"><h2>Backup</h2></div><div class="card"><p class="mute" style="margin-top:0">${db?'I dati sono salvati nel cloud del tuo account e anche su questo dispositivo.':'I dati sono salvati solo su questo dispositivo. Esporta il backup e mandalo fuori dal telefono (File, Drive, WhatsApp o email): se perdi il telefono, resta solo quella copia.'}</p><div class="sw" style="margin-bottom:8px"><span>Questo è il mio dispositivo principale<br><span class="mute">Solo qui ricevi gli avvisi di backup</span></span><input type="checkbox" ${isMain()?'checked':''} data-chg="main"></div><label class="f" style="margin-bottom:12px">Ricordami il backup ogni (giorni, 0 = mai)<input type="number" min="0" max="365" value="${+c.backupDays||0}" data-chg="cfg" data-k="backupDays"></label><p class="mute">${pref('lastBackup')?'Ultimo backup da questo dispositivo: '+esc(fd(iso(new Date(+pref('lastBackup'))))):'Nessun backup fatto da questo dispositivo.'}</p><div class="grid2"><button class="btn alt" data-act="exp">Esporta backup (JSON)</button><button class="btn ghost" data-act="imp">Importa backup</button></div></div>`}
+
+/* ---------- foglio di dettaglio ---------- */
+function renderSheet(){const el=$('#sheet');if(!sheet){el.hidden=true;el.innerHTML='';document.body.style.overflow='';return}
+ const o=S[sheet.c][sheet.id];if(!o||o.deleted){sheet=null;return renderSheet()}
+ const y=el.scrollTop;el.innerHTML=sheet.c==='trainings'?sTrain(o):sMatch(o);el.hidden=false;el.scrollTop=y;document.body.style.overflow='hidden'}
+const cur=()=>clone(S[sheet.c][sheet.id]);
+
+/* ---------- form ---------- */
+function teamForm(t){t=t||{id:uid(),name:'',days:[]};const D=['lun','mar','mer','gio','ven','sab','dom'],N=[1,2,3,4,5,6,0];
+ modal(t.name?'Modifica squadra':'Nuova squadra',`<label class="f">Nome squadra<input id="f_name" value="${esc(t.name)}" placeholder="es. Under 16 femminile"></label>
+ <label class="f">Campionato<input id="f_champ" value="${esc(t.champ||'')}" placeholder="es. U16F Provinciale girone B"></label>
+ <div class="grid2"><label class="f">Inizio campionato<input type="date" id="f_cs" value="${esc(t.cs||'')}"></label><label class="f">Fine campionato<input type="date" id="f_ce" value="${esc(t.ce||'')}"></label></div>
+ <label class="f">Giorni di allenamento</label><div class="days">${D.map((d,i)=>`<label><input type="checkbox" id="f_d${N[i]}" ${(t.days||[]).includes(N[i])?'checked':''}>${d}</label>`).join('')}</div>
+ ${S.teams[t.id]?'<div class="acts" style="justify-content:flex-start"><button class="btn warn" data-act="delTeam" data-id="'+esc(t.id)+'">Elimina squadra</button></div>':''}`,
+ ()=>{const name=v('f_name');if(!name){toast('Inserisci il nome');return false}put('teams',{...t,name,champ:v('f_champ'),cs:v('f_cs'),ce:v('f_ce'),days:N.filter(n=>v('f_d'+n))});if(!pref('team'))pref('team',t.id);return true})}
+let memDraft=[];
+function athForm(a){a=a?clone(a):{id:uid(),first:'',last:'',mem:[]};const ct=curTeam();memDraft=a.mem&&a.mem.length?a.mem:(ct?[{t:ct.id,from:'',to:''}]:[]);
+ modal(a.first?'Modifica atleta':'Nuovo atleta',`<div class="grid2"><label class="f">Nome<input id="f_first" value="${esc(a.first)}"></label><label class="f">Cognome<input id="f_last" value="${esc(a.last)}"></label>
+ <label class="f">Ruolo<select id="f_role"><option value="">—</option>${ROLES.map(r=>`<option ${a.role===r?'selected':''}>${r}</option>`).join('')}</select></label><label class="f">Numero maglia<input id="f_num" inputmode="numeric" value="${esc(a.num||'')}"></label>
+ <label class="f">Anno di nascita<input id="f_born" inputmode="numeric" value="${esc(a.born||'')}"></label></div>
+ <label class="f">Note<input id="f_note" value="${esc(a.note||'')}"></label>
+ <h3 style="font-size:20px;margin:14px 0 4px">Squadre e periodi in rosa</h3><p class="mute" style="margin:0 0 8px">Lascia vuoto "dal" se è in rosa da inizio stagione, vuoto "al" se lo è ancora. Per un'uscita a stagione iniziata compila "al"; per un ingresso, "dal".</p>
+ <div id="mems"></div><button class="btn ghost" data-act="addMem">+ Aggiungi squadra/periodo</button>
+ ${S.athletes[a.id]?'<div class="acts" style="justify-content:flex-start"><button class="btn warn" data-act="delAth" data-id="'+esc(a.id)+'">Elimina atleta</button></div>':''}`,
+ ()=>{const first=v('f_first'),last=v('f_last');if(!first&&!last){toast('Inserisci nome e cognome');return false}readMem();
+  const mem=memDraft.filter(m=>m.t);if(mem.some(m=>m.from&&m.to&&m.to<m.from)){toast('Un periodo finisce prima di iniziare');return false}
+  put('athletes',{...a,first,last,role:v('f_role'),num:v('f_num'),born:v('f_born'),note:v('f_note'),mem});return true});drawMem()}
+function drawMem(){$('#mems').innerHTML=memDraft.map((m,i)=>`<div class="card" style="padding:10px"><div class="grid2"><label class="f">Squadra<select id="m_t${i}">${teams().map(t=>`<option value="${esc(t.id)}" ${m.t===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label><label class="f">Dal<input type="date" id="m_f${i}" value="${esc(m.from||'')}"></label><label class="f">Al<input type="date" id="m_o${i}" value="${esc(m.to||'')}"></label></div><button class="btn ghost" style="margin-top:8px" data-act="rmMem" data-i="${i}">Rimuovi periodo</button></div>`).join('')||'<p class="mute">Nessuna squadra assegnata.</p>'}
+function readMem(){memDraft=memDraft.map((m,i)=>({t:v('m_t'+i),from:v('m_f'+i),to:v('m_o'+i)}))}
+function matchForm(m){const ct=curTeam();m=m?clone(m):{id:uid(),team:ct.id,date:today(),home:true,opp:'',p:{}};
+ modal(S.matches[m.id]?'Modifica gara':'Nuova gara',`<div class="grid2"><label class="f">Data<input type="date" id="f_date" value="${esc(m.date)}"></label><label class="f">Ora<input type="time" id="f_time" value="${esc(m.time||'')}"></label></div>
+ <label class="f">Squadra<select id="f_team">${teams().map(t=>`<option value="${esc(t.id)}" ${m.team===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>
+ <label class="f">Squadra avversaria<input id="f_opp" value="${esc(m.opp)}"></label>
+ <label class="f">Campo<select id="f_home"><option value="1" ${m.home?'selected':''}>In casa</option><option value="0" ${m.home?'':'selected'}>In trasferta</option></select></label>
+ <div class="grid2"><label class="f">Giornata<input id="f_round" value="${esc(m.round||'')}" placeholder="es. 5ª andata"></label><label class="f">Ritrovo<input id="f_meet" value="${esc(m.meet||'')}" placeholder="es. 17:30 palestra"></label></div>
+ <label class="f">Palestra / indirizzo<input id="f_venue" value="${esc(m.venue||'')}"></label>
+ ${S.matches[m.id]?'<div class="acts" style="justify-content:flex-start"><button class="btn warn" data-act="delM" data-id="'+esc(m.id)+'">Elimina gara</button></div>':''}`,
+ ()=>{if(!v('f_opp')||!v('f_date')){toast('Data e avversario sono obbligatori');return false}put('matches',{...m,date:v('f_date'),time:v('f_time'),team:v('f_team'),opp:v('f_opp'),home:v('f_home')==='1',round:v('f_round'),meet:v('f_meet'),venue:v('f_venue')});return true})}
+function otherAthOptions(tid,d,exclude){return teams().map(t=>{const r=roster(t.id,d).filter(a=>!exclude.has(a.id)&&!inRoster(a,tid,d));return r.length?`<optgroup label="${esc(t.name)}">${r.map(a=>`<option value="${esc(a.id)}">${esc(nm(a))}</option>`).join('')}</optgroup>`:''}).join('')}
+
+function parseCsv(txt,tid){const out=[],bad=[];for(const line of txt.split(/\r?\n/)){if(!line.trim())continue;const c=line.split(/[;\t]/).map(x=>x.trim());let d=c[0];
+ let mt=d.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);if(mt){let y=+mt[3];if(y<100)y+=2000;d=y+'-'+pad(mt[2])+'-'+pad(mt[1])}
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!c[2]){if(!/data/i.test(c[0]))bad.push(line);continue}
+ out.push({id:uid(),team:tid,date:d,time:(c[1]||'').replace('.',':'),opp:c[2],home:!/^(t|trasf|away|f|fuori)/i.test(c[3]||'c'),venue:c[4]||'',round:c[5]||'',p:{}})}return{out,bad}}
+
+/* ---------- consegna file: Condividi (PWA) o salvataggio (Claude) ---------- */
+async function deliver(blob,fn,mime,text){
+ if(window.claude&&window.claude.use){try{const dl=await window.claude.use('downloads');if(dl){await dl.save({filename:fn,data:blob});return true}}catch(e){if(e&&e.code==='declined')return false}
+  if(text){modal('Copia il backup',`<p class="mute" style="margin-top:0">Il salvataggio non è disponibile qui: copia il testo e salvalo in un file.</p><textarea rows="6" readonly>${esc(text)}</textarea>`,()=>{try{navigator.clipboard.writeText(text).then(()=>toast('Copiato'),()=>toast('Seleziona il testo e copialo'))}catch(e){}return false},'Copia');return false}
+  toast('Salvataggio non disponibile qui');return false}
+ try{const f=new File([blob],fn,{type:mime});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:fn});return true}}catch(e){if(e&&e.name==='AbortError')return false}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.append(a);a.click();a.remove();return true}
+
+/* ---------- report PDF ---------- */
+let libP=null,pdfFile=null;
+function loadLibs(){return libP||(libP=new Promise((res,rej)=>{const add=(src,cb)=>{const e=document.createElement('script');e.src=src;e.onload=cb;e.onerror=()=>{libP=null;rej(new Error('lib'))};document.head.append(e)};add('lib/jspdf.umd.min.js',()=>add('lib/jspdf.plugin.autotable.min.js',res))}))}
+function pdfForm(){loadLibs().catch(()=>{});const c=cfg(),ct=curTeam();
+ modal('Esporta report PDF',`<label class="f">Periodo<select id="p_sc"><option value="m">Un mese</option><option value="s">Stagione (globale)</option></select></label>
+ <label class="f">Mese<input type="month" id="p_m" value="${today().slice(0,7)}"></label>
+ <label class="f">Squadre<select id="p_t"><option value="cur">${esc(ct.name)}</option><option value="all">Tutte le squadre (una pagina ciascuna)</option></select></label>
+ <div class="days" style="margin-bottom:12px"><label><input type="checkbox" id="p_T" checked>Allenamenti</label><label><input type="checkbox" id="p_C" checked>Campionato</label>${c.game?'<label><input type="checkbox" id="p_G" checked>'+esc(c.gameName)+'</label>':''}</div>
+ <div class="sw"><span>Mostra malattia e infortunio<br><span class="mute">Se spento, M e I compaiono come giustificata (G): utile se la cartella è condivisa</span></span><input type="checkbox" id="p_det" ${pref('pdfDet')==='1'?'checked':''}></div>`,
+ ()=>{const o={scope:v('p_sc'),month:v('p_m')||today().slice(0,7),teams:v('p_t')==='all'?teams().map(t=>t.id):[ct.id],T:v('p_T'),C:v('p_C'),G:c.game&&v('p_G'),det:v('p_det')};pref('pdfDet',o.det?'1':'0');
+  if(!o.T&&!o.C&&!o.G){toast('Scegli almeno una sezione');return false}
+  $('#mbox').innerHTML='<h3>Creo il PDF…</h3><p class="mute">Un attimo.</p>';
+  makePdf(o).then(f=>{pdfFile=f;modal('PDF pronto',`<p><b>${esc(f.name)}</b><br><span class="mute">${Math.max(1,Math.round(f.blob.size/1024))} KB · scegli Google Drive dal menu e la cartella condivisa</span></p>`,null);
+   $('#mbox .acts').insertAdjacentHTML('beforeend','<button class="btn" data-act="pdfGo">Condividi / salva</button>')}).catch(e=>{closeModal();toast(e&&e.message==='lib'?'Componente PDF non caricato: riprova con la rete attiva':'Errore nella creazione del PDF')});return false},'Crea PDF')}
+async function makePdf(o){
+ await loadLibs();const{jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});
+ const AT=window.jspdf_autotable;const at=opt=>{if(AT&&AT.autoTable)AT.autoTable(doc,opt);else if(AT&&AT.default)AT.default(doc,opt);else doc.autoTable(opt);return doc.lastAutoTable.finalY};
+ const c=cfg(),td=today(),W=doc.internal.pageSize.getWidth(),FILL={fu:[250,214,240],g:[214,243,226],y:[255,238,190],or:[255,222,196],r:[251,214,214],n:[240,242,248]};
+ const ds=s=>{const[y,m,d]=s.split('-');return d+'/'+m+'/'+y};
+ const[my,mm]=o.month.split('-');const mEnd=iso(new Date(+my,+mm,0));
+ const per=o.scope==='m'?MESIL[+mm-1]+' '+my:'Stagione'+(c.seasonStart?' dal '+ds(c.seasonStart):'')+(c.seasonEnd?' al '+ds(c.seasonEnd):'');
+ const inP=d=>o.scope==='m'?d.startsWith(o.month):true;const refD=o.scope==='m'?(mEnd<td?mEnd:td):td;
+ const code=s=>!s?'':(!o.det&&(s==='M'||s==='I'))?'G':s;
+ const pc=(x,n)=>n?Math.round(x*100/n):null;
+ const paint=(thr,cols)=>({didParseCell:d=>{if(d.section==='body'&&cols(d.column.index)){const p=d.cell.raw&&d.cell.raw.p;d.cell.styles.fillColor=FILL[band(p===undefined?null:p,thr)]}}});
+ const cell=(txt,p)=>({content:txt,p});
+ const base={theme:'grid',styles:{fontSize:8,cellPadding:1.4,halign:'center',lineColor:[210,214,226],lineWidth:.1},headStyles:{fillColor:[29,63,191],textColor:255,fontStyle:'bold'},columnStyles:{0:{halign:'left',cellWidth:42}},margin:{left:12,right:12}};
+ const H=(txt,y)=>{if(y>255){doc.addPage();y=16}doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(18,26,51);doc.text(txt,12,y);return y+3};
+ const legend=(thr,y)=>{doc.setFont('helvetica','normal');doc.setFontSize(8);const{L,low}=bands(thr);const it=L.map(([k,v])=>[k,'>= '+v+'%']);if(low!=null)it.push(['r','< '+low+'%']);it.forEach(([k,l],i)=>{doc.setFillColor(...FILL[k]);doc.rect(12+i*26,y-3,5,4,'F');doc.setTextColor(60,66,90);doc.text(l,19+i*26,y)});return y+5};
+ o.teams.forEach((tid,ti)=>{const t=S.teams[tid];if(!t)return;if(ti)doc.addPage();
+  doc.setFillColor(29,63,191);doc.rect(0,0,W,24,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text(t.name,12,12);
+  doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('Report presenze - '+per,12,19);let y=34;
+  if(o.T){const ses=teamTrainings(tid).filter(s=>inP(s.date)).sort((a,b)=>a.date.localeCompare(b.date));
+   y=H('Allenamenti',y);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(90,96,120);
+   doc.text(ses.length+' allenamenti svolti'+(c.ruPresent?' - R e U contano come presenza':'')+(c.exMI?' - G, M e I escluse dal calcolo':''),12,y+3);y=legend(c.thrT,y+9);
+   if(!ses.length){doc.text('Nessun allenamento nel periodo.',12,y+2);y+=10}else{
+    const ids=new Set(roster(tid,refD).map(a=>a.id));for(const s of ses)for(const k in s.rec||{})ids.add(k);const ath=[...ids].map(i=>S.athletes[i]).filter(Boolean).sort(byNum);
+    const tot=ath.map(a=>tStats(a.id,ses,c));const lbl=a=>(a.num?a.num+'  ':'')+nm(a);
+    if(o.scope==='m'){const dd=ses.map(s=>s.date.slice(8)+'/'+s.date.slice(5,7));
+     y=at({...base,startY:y,head:[['Atleta',...dd,'Pres.','%']],body:ath.map((a,i)=>[lbl(a),...ses.map(s=>code((s.rec||{})[a.id])),tot[i].p+'/'+tot[i].n,cell(tot[i].pct==null?'-':tot[i].pct+'%',tot[i].pct)]),
+      ...paint(c.thrT,ci=>ci===dd.length+2),didParseCell:d=>{if(d.section!=='body')return;if(d.column.index===dd.length+2){d.cell.styles.fillColor=FILL[band(d.cell.raw.p,c.thrT)];d.cell.styles.fontStyle='bold'}else if(d.column.index>0&&d.column.index<=dd.length){const v=d.cell.raw;if(v&&v!=='P')d.cell.styles.textColor=v==='R'||v==='U'?[150,100,0]:v==='G'?[30,120,110]:[190,40,40]}}})+8}
+    else{let first=c.seasonStart||ses[0].date;const last=c.seasonEnd&&c.seasonEnd<td?c.seasonEnd:td;const ms=months(first.slice(0,7),last.slice(0,7));
+     y=at({...base,startY:y,head:[['Atleta',...ms.map(m=>MESI[+m.slice(5)-1]),'Totale']],body:ath.map((a,i)=>[lbl(a),...ms.map(m=>{const r=tStats(a.id,ses.filter(s=>s.date.startsWith(m)),c);return cell(r.pct==null?'-':r.pct+'%',r.pct)}),cell((tot[i].pct==null?'-':tot[i].pct+'%')+' ('+tot[i].p+'/'+tot[i].n+')',tot[i].pct)]),...paint(c.thrT,ci=>ci>0)})+8}
+    const ks=o.det?['A','G','M','I','T','R','U']:['A','G','T','R','U'];
+    y=H('Giustificativi',y);y=at({...base,startY:y+2,head:[['Atleta',...ks.map(k=>ST[k])]],body:ath.map((a,i)=>[lbl(a),...ks.map(k=>{const n=k==='G'&&!o.det?tot[i].G+tot[i].M+tot[i].I:tot[i][k];return n||'-'})])})+8;
+    const gs={};for(const s of ses)for(const g of s.guests||[]){const a=g.a&&S.athletes[g.a];const k=a?nm(a):g.name;gs[k]=gs[k]||{n:0,f:a?teamsOf(a,s.date):g.from||''};gs[k].n++}
+    const gl=Object.entries(gs);if(gl.length){y=H('Ospiti in allenamento',y);y=at({...base,startY:y+2,head:[['Ospite','Provenienza','Presenze']],body:gl.sort((a,b)=>b[1].n-a[1].n).map(([k,x])=>[k,x.f,x.n])})+8}}}
+  if(o.C){const ms=teamMatches(tid).filter(m=>compiled(m)&&inP(m.date)).sort((a,b)=>a.date.localeCompare(b.date));
+   y=H('Campionato'+(t.champ?' - '+t.champ:''),y);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(90,96,120);doc.text(ms.length+' gare compilate - percentuali sulle gare in cui l\u2019atleta era in rosa',12,y+3);y=legend(c.thrC,y+9);
+   if(!ms.length){doc.text('Nessuna gara compilata nel periodo.',12,y+2);y+=10}else{
+    y=at({...base,startY:y,head:[['Data','Gara','Risultato','Conv.','Referto','In campo']],columnStyles:{0:{cellWidth:20},1:{halign:'left'}},body:ms.map(m=>{const L=Object.values(m.p||{});return[ds(m.date),(m.home?t.name+' - '+m.opp:m.opp+' - '+t.name),m.res||'',L.filter(x=>x.c).length,L.filter(x=>x.r).length,L.filter(x=>x.f).length]})})+6;
+    const ids=new Set(roster(tid,refD).map(a=>a.id));for(const m of ms)for(const k in m.p||{})ids.add(k);const ath=[...ids].map(i=>S.athletes[i]).filter(Boolean).sort(byNum);
+    y=at({...base,startY:y,head:[['Atleta','Convocato','A referto','In campo']],body:ath.map(a=>{const r={n:0,c:0,r:0,f:0};for(const m of ms){const x=(m.p||{})[a.id];if(!inRoster(a,m.team,m.date)&&!x)continue;r.n++;if(x){if(x.c)r.c++;if(x.r)r.r++;if(x.f)r.f++}}
+     return[(a.num?a.num+'  ':'')+nm(a),...['c','r','f'].map(k=>{const p=pc(r[k],r.n);return cell(r[k]+'/'+r.n+(p==null?'':' ('+p+'%)'),p)})]}),...paint(c.thrC,ci=>ci>0)})+8}}
+  if(o.G){const rk=o.scope==='m'?gameRank(tid,o.month):gameRank(tid,c.seasonStart||'',c.seasonEnd||td);y=H(c.gameName,y);
+   if(!rk.length){doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Nessuna vittoria registrata.',12,y+5);y+=12}else{let pos=0,prev=-1;y=at({...base,startY:y+2,head:[['Pos.','Atleta','Vittorie']],columnStyles:{0:{cellWidth:14},1:{halign:'left'}},body:rk.map((x,i)=>{if(x.n!==prev){pos=i+1;prev=x.n}return[pos+'°',x.name,x.n]})})+8}}
+ });
+ const np=doc.getNumberOfPages();for(let i=1;i<=np;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(120,126,150);doc.text('Generato il '+ds(td)+' - Presenze volley',12,290);doc.text(i+'/'+np,W-12,290,{align:'right'})}
+ const tn=o.teams.length>1?'tutte-le-squadre':(S.teams[o.teams[0]].name||'squadra').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+ return{blob:doc.output('blob'),name:'report-'+tn+'-'+(o.scope==='m'?o.month:'stagione')+'.pdf'}}
+
+/* ---------- azioni ---------- */
+const ACT={
+ team:d=>{pref('team',d.id);render()},
+ mclose:closeModal,
+ msave:()=>{if(mSave&&mSave()!==false)closeModal()},
+ close:()=>{sheet=null;render()},
+ newT:d=>{const t=curTeam();const mk=date=>{const ex=all('trainings').find(x=>x.team===t.id&&x.date===date);const o=ex||put('trainings',{id:uid(),team:t.id,date,rec:{},guests:[],win:[]},true);sheet={c:'trainings',id:o.id};render()};
+  if(d.other)modal('Nuovo allenamento',`<label class="f">Data<input type="date" id="f_date" value="${today()}"></label>`,()=>{if(!v('f_date'))return false;closeModal();mk(v('f_date'));return true},'Crea');else mk(today())},
+ openT:d=>{sheet={c:'trainings',id:d.id};render()},
+ openM:d=>{sheet={c:'matches',id:d.id};render()},
+ st:d=>{const o=cur();o.rec=o.rec||{};o.rec[d.a]=d.s;put('trainings',o)},
+ allP:()=>{const o=cur();o.rec=o.rec||{};for(const a of roster(o.team,o.date))if(!o.rec[a.id])o.rec[a.id]='P';put('trainings',o)},
+ win:d=>{const o=cur();const w=new Set(o.win||[]);w.has(d.k)?w.delete(d.k):w.add(d.k);o.win=[...w];put('trainings',o)},
+ delT:()=>ask('Eliminare questo allenamento e le sue presenze?',()=>{del('trainings',sheet.id);sheet=null;render()},'Elimina'),
+ addGuest:()=>{const o=cur();const ex=new Set((o.guests||[]).map(g=>g.a).filter(Boolean));const opts=otherAthOptions(o.team,o.date,ex);
+  modal('Aggiungi ospite',`${opts?`<label class="f">Da una squadra in app<select id="f_ga"><option value="">—</option>${opts}</select></label><p class="mute">oppure, se è di un altro allenatore:</p>`:''}<label class="f">Nome e cognome<input id="f_gn"></label><label class="f">Squadra di provenienza<input id="f_gf" placeholder="es. Under 18 – coach Rossi"></label>`,
+  ()=>{const a=opts?v('f_ga'):'';const n=v('f_gn');if(!a&&!n){toast('Scegli un atleta o scrivi un nome');return false}const o2=cur();o2.guests=[...(o2.guests||[]),a?{id:uid(),a}:{id:uid(),name:n,from:v('f_gf')}];put('trainings',o2);return true},'Aggiungi')},
+ rmGuest:d=>{const o=cur();const g=(o.guests||[]).find(x=>x.id===d.g);o.guests=o.guests.filter(x=>x.id!==d.g);if(g){const k=g.a||'n:'+(g.name||'').toLowerCase();o.win=(o.win||[]).filter(x=>x!==k)}put('trainings',o)},
+ genT:()=>{const t=curTeam(),c=cfg();const N=[1,2,3,4,5,6,0],D=['lun','mar','mer','gio','ven','sab','dom'];
+  modal('Genera allenamenti',`<p class="mute" style="margin-top:0">Crea gli allenamenti di ${esc(t.name)} nei giorni scelti. Le date già presenti non vengono duplicate.</p><div class="grid2"><label class="f">Dal<input type="date" id="g_f" value="${today()}"></label><label class="f">Al<input type="date" id="g_t" value="${esc(c.seasonEnd||'')}"></label></div><label class="f">Giorni</label><div class="days">${D.map((d,i)=>`<label><input type="checkbox" id="g_d${N[i]}" ${(t.days||[]).includes(N[i])?'checked':''}>${d}</label>`).join('')}</div>`,
+  ()=>{const f=v('g_f'),to=v('g_t');const days=N.filter(n=>v('g_d'+n));if(!f||!to||!days.length){toast('Indica date e giorni');return false}
+   const have=new Set(all('trainings').filter(x=>x.team===t.id).map(x=>x.date));let n=0;
+   for(let d=pd(f);iso(d)<=to&&n<400;d.setDate(d.getDate()+1)){const s=iso(d);if(days.includes(d.getDay())&&!have.has(s)){put('trainings',{id:uid(),team:t.id,date:s,rec:{},guests:[],win:[]},true);n++}}
+   if(!t.days||!t.days.length)put('teams',{...t,days},true);render();toast(n+' allenamenti creati');return true},'Genera')},
+ newM:()=>matchForm(),
+ editM:d=>matchForm(S.matches[d.id]),
+ delM:d=>ask('Eliminare questa gara?',()=>{del('matches',d.id);sheet=null;render()},'Elimina'),
+ csvM:()=>{const t=curTeam();modal('Importa calendario',`<p class="mute" style="margin-top:0">Incolla una riga per gara, campi separati da punto e virgola (anche copiati da Excel):<br><code>data;ora;avversario;casa/trasferta;palestra;giornata</code></p><textarea id="f_csv" rows="7" placeholder="12/01/2027;18:00;Volley Esempio;casa;Palazzetto via Roma;1ª ritorno"></textarea><label class="f" style="margin-top:10px">oppure da file .csv<input type="file" id="f_csvf" accept=".csv,.txt"></label>`,
+  ()=>{const{out,bad}=parseCsv(v('f_csv'),t.id);if(!out.length){toast('Nessuna riga valida');return false}out.forEach(m=>put('matches',m,true));render();toast(out.length+' gare importate'+(bad.length?', '+bad.length+' righe scartate':''));return true},'Importa')},
+ mp:d=>{const o=cur();o.p=o.p||{};const x={...(o.p[d.a]||{})};const on=!x[d.f];x[d.f]=on;
+  if(on){if(d.f!=='c')x.c=true;if(d.f==='f')x.r=true}else{if(d.f==='c'){x.r=false;x.f=false}if(d.f==='r')x.f=false}
+  o.p[d.a]=x;put('matches',o);if(on&&d.f!=='c'&&Object.values(o.p).filter(y=>y.r).length>14)toast('Attenzione: più di 14 a referto')},
+ convAll:()=>{const o=cur();o.p=o.p||{};for(const a of roster(o.team,o.date))o.p[a.id]={...(o.p[a.id]||{}),c:true};put('matches',o)},
+ addExtra:()=>{const o=cur();const ex=new Set(o.extra||[]);const opts=otherAthOptions(o.team,o.date,ex);if(!opts){toast('Nessun atleta di altre squadre disponibile');return}
+  modal('Aggrega atleta',`<label class="f">Atleta<select id="f_x">${opts}</select></label>`,()=>{const o2=cur();o2.extra=[...new Set([...(o2.extra||[]),v('f_x')])];put('matches',o2);return true},'Aggiungi')},
+ rmExtra:d=>{const o=cur();o.extra=(o.extra||[]).filter(x=>x!==d.a);if(o.p)delete o.p[d.a];put('matches',o)},
+ rtab:d=>{rtab=d.t;render()},
+ afil:d=>{pref('afil',d.f);render()},
+ newTeam:()=>teamForm(),editTeam:d=>teamForm(clone(S.teams[d.id])),
+ delTeam:d=>{closeModal();ask('Eliminare la squadra? Allenamenti e gare restano nel backup ma non saranno più visibili.',()=>{del('teams',d.id);if(pref('team')===d.id)pref('team','');render()},'Elimina')},
+ newAth:()=>athForm(),editAth:d=>athForm(S.athletes[d.id]),
+ addMem:()=>{readMem();memDraft.push({t:(curTeam()||{}).id||'',from:today(),to:''});drawMem()},
+ rmMem:d=>{readMem();memDraft.splice(+d.i,1);drawMem()},
+ delAth:d=>{closeModal();ask('Eliminare l\'atleta? Le sue presenze passate non verranno più mostrate nei report.',()=>{del('athletes',d.id);render()},'Elimina')},
+ exp:async()=>{const data=JSON.stringify({app:'presenze-volley',v:1,at:new Date().toISOString(),...S});const fn='presenze-volley-backup-'+today()+'.json';
+  if(await deliver(new Blob([data],{type:'application/json'}),fn,'application/json',data)){pref('lastBackup',String(Date.now()));toast('Backup fatto');render()}},
+ imp:()=>modal('Importa backup',`<p class="mute" style="margin-top:0">Per ogni atleta, allenamento e gara tiene la versione modificata più di recente, tra quella del file e quella già presente.</p><label class="f">File .json<input type="file" id="f_if" accept=".json,application/json"></label><label class="f">oppure incolla il testo<textarea id="f_it" rows="4"></textarea></label><div class="sw"><span>Sostituisci comunque con i dati del file<br><span class="mute">Solo per un ripristino completo</span></span><input type="checkbox" id="f_force"></div>`,
+  ()=>{const force=v('f_force');const go=txt=>{let d;try{d=JSON.parse(txt)}catch(e){toast('File non valido');return}if(!d||d.app!=='presenze-volley'){toast('Non è un backup di questa app');return}let n=0,k=0;
+    for(const c of COLLS)for(const o of Object.values(d[c]||{})){if(!o||!o.id)continue;const l=S[c][o.id];if(!force&&l&&(l.u||0)>=(o.u||0)){k++;continue}const x=force?{...o,u:Date.now()}:o;S[c][o.id]=x;if(db)db.doc(c+'/'+o.id).set(x).catch(()=>{});n++}
+    saveLocal();closeModal();render();toast(n+' elementi aggiornati'+(k?', '+k+' già aggiornati':''))};
+   const f=$('#f_if').files[0];if(f){f.text().then(go);return false}if(v('f_it')){go(v('f_it'));return false}toast('Scegli un file');return false},'Importa'),
+ pdf:()=>pdfForm(),
+ pdfGo:()=>{if(pdfFile)deliver(pdfFile.blob,pdfFile.name,'application/pdf').then(ok=>{if(ok){closeModal();toast('PDF pronto')}})},
+};
+const CHG={
+ tdate:e=>{if(!e.value)return;const o=cur();o.date=e.value;put('trainings',o)},
+ tnote:e=>{const o=cur();o.note=e.value.trim();put('trainings',o)},
+ tcancel:e=>{const o=cur();o.cancel=e.checked;put('trainings',o)},
+ mres:e=>{const o=cur();o.res=e.value.trim();put('matches',o)},
+ cfg:e=>{put('config',{...cfg(),[e.dataset.k]:e.value.trim()})},
+ cfgb:e=>{put('config',{...cfg(),[e.dataset.k]:e.checked})},
+ thr:e=>{const c=cfg();const t=nthr(c[e.dataset.k]);t[+e.dataset.i]=e.value===''?null:Math.max(0,Math.min(100,+e.value||0));const f=t.filter(x=>x!=null);if(!f.length||f.some((x,i)=>i&&x>f[i-1])){toast(f.length?'Ogni soglia deve essere più bassa della precedente':'Serve almeno una soglia');render();return}put('config',{...c,[e.dataset.k]:t})},
+ main:e=>{pref('main',e.checked?'1':'0');render()},
+ gmonth:e=>{if(e.value){gmonth=e.value;render()}},
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const f=ACT[b.dataset.act];if(f){e.preventDefault();f(b.dataset,b)}});
+document.addEventListener('change',e=>{const b=e.target.closest('[data-chg]');if(b&&CHG[b.dataset.chg])CHG[b.dataset.chg](b)});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#modal').hidden)closeModal();else if(sheet){sheet=null;render()}}});
+addEventListener('hashchange',()=>{sheet=null;render();scrollTo(0,0)});
+addEventListener('storage',e=>{if(e.key===LS){loadLocal();soft()}});
+
+loadLocal();render();connect();
+setTimeout(()=>{if(backupDue()&&$('#modal').hidden){const lb=pref('lastBackup');modal('È ora del backup',`<p>${lb?'L’ultimo backup da questo dispositivo è di '+Math.floor((Date.now()-+lb)/864e5)+' giorni fa.':'Da questo dispositivo non hai ancora fatto un backup.'}</p><p class="mute">Nel menu che si apre scegli Google Drive e la tua cartella dei backup.</p>`,()=>{closeModal();ACT.exp();return false},'Fai il backup')}},800);
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
